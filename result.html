@@ -75,7 +75,9 @@ async function load(quiet){
     if(!r.ok)throw new Error('HTTP '+r.status);
     /* 같은 사람이 고쳐서 다시 낸 응답은 마지막 것만 남겨요 (응답에 든 임의 번호 _rid 기준) */
     const all=await r.json();const last={};all.forEach(x=>{const k=x.answers&&x.answers._rid;if(k)last[k]=x.id;});
-    ROWS=all.filter(x=>{const k=x.answers&&x.answers._rid;return !k||last[k]===x.id;});EDITS=all.length-ROWS.length;AT=new Date();draw();
+    /* 이어 쓰기 링크로 다시 낸 응답은 예전 응답(번호표가 없던 것)을 대신해요 */
+    const prev=new Set(all.map(x=>x.answers&&+x.answers._prev).filter(Boolean));
+    ROWS=all.filter(x=>{const k=x.answers&&x.answers._rid;return k?last[k]===x.id:!prev.has(x.id);});EDITS=all.length-ROWS.length;AT=new Date();draw();
     clearInterval(TIMER);TIMER=setInterval(()=>load(true),30000);   // 30초마다 새 응답을 확인해요
   }catch(e){if(!quiet)pgLogin('응답을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');}
 }

@@ -87,8 +87,12 @@ textarea::placeholder{color:var(--tx3);}
 /* 한 화면에 한 묶음씩 보여 주고 '다음'으로 넘어가요 · 조건에 안 맞는 묶음(이전 방식과 비교 등)은 건너뛰어요
    제출한 뒤에는 고칠 수 없어요 · 작성 중인 내용만 이 기기에 임시 저장해요 */
 const DRAFT='onsite:survey:'+SURVEY;
-let A={},sent=false,RID='',STEP=0;
-try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d&&typeof d==='object'){if(d.__sent)sent=true;else{RID=d.__rid||'';STEP=+d.__step||0;A=d;delete A.__rid;delete A.__step;}}}catch(e){}
+let A={},sent=false,RID='',STEP=0,PREV=0;
+try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d&&typeof d==='object'){if(d.__sent)sent=true;else{RID=d.__rid||'';STEP=+d.__step||0;PREV=+d.__prev||0;A=d;delete A.__rid;delete A.__step;delete A.__prev;}}}catch(e){}
+/* 이어 쓰기 링크(#p=…): 문항이 바뀌기 전에 이미 제출한 분에게 보내는 주소예요 · 그때 낸 답이 주소에 들어 있어서 미리 채워져요
+   (답은 주소에만 있고 이 저장소·화면 어디에도 저장돼 있지 않아요) · 다시 제출하면 결과 화면에서 예전 응답을 대신해요 */
+try{const m=location.hash.match(/[#&]p=([A-Za-z0-9_-]+)/);if(m){const bin=atob(m[1].replace(/-/g,'+').replace(/_/g,'/'));const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(bin,c=>c.charCodeAt(0))));
+  if(o&&o.a&&typeof o.a==='object'){A=o.a;PREV=+o.prev||0;sent=false;STEP=0;history.replaceState(null,'',location.pathname+location.search);}}}catch(e){}
 if(!RID)RID=(window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=q=>document.querySelector(q);
@@ -118,7 +122,7 @@ function draw(){
   prog();
 }
 function prog(){const L=need();const d=L.filter(has).length;const p=L.length?Math.round(d/L.length*100):0;$('#pb').style.width=p+'%';$('#pn').textContent=p+'%';}
-function save(){try{localStorage.setItem(DRAFT,JSON.stringify(Object.assign({},A,{__rid:RID,__step:STEP})));}catch(e){}}
+function save(){try{localStorage.setItem(DRAFT,JSON.stringify(Object.assign({},A,{__rid:RID,__step:STEP,__prev:PREV})));}catch(e){}}
 /* 누른 문항만 바꿔요 (스크롤·입력 중인 글이 그대로 있게) · 조건에 따라 문항이 나타나거나 사라질 때만 다시 그려요 */
 const shape=()=>steps().map(s=>s.k+':'+s.qs.map(q=>qOn(q)?1:0).join('')).join('|');
 /* 이 화면에서 빠진 문항이 있으면 빨갛게 표시하고 첫 문항을 한 번 흔들어요 */
@@ -155,14 +159,14 @@ async function send(){
   const ok=new Set();ST.forEach(s=>s.qs.forEach(q=>{if(!qOn(q))return;if(q.t==='scale')q.rows.forEach(r=>ok.add(r[0]));else ok.add(q.id);}));
   const ans={};Object.keys(A).forEach(k=>{if(ok.has(k)&&has(k))ans[k]=typeof A[k]==='string'?A[k].trim().slice(0,1000):A[k];});
   try{
-    const r=await fetch(SB_URL+'/rest/v1/survey_responses',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({survey:SURVEY,answers:Object.assign({},ans,{_rid:RID})})});
+    const r=await fetch(SB_URL+'/rest/v1/survey_responses',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({survey:SURVEY,answers:Object.assign({},ans,{_rid:RID},PREV?{_prev:PREV}:{})})});
     if(!r.ok)throw new Error('HTTP '+r.status);
     try{localStorage.setItem(DRAFT,JSON.stringify({__sent:1}));}catch(e){}
     fin();
   }catch(e){btn.disabled=false;btn.textContent='제출하기';$('#err').innerHTML='<div class="err">제출에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요. 작성한 내용은 그대로 남아 있습니다.</div>';}
 }
 function fin(){$('#form').hidden=true;$('#done').hidden=false;$('#pb').style.width='100%';$('#pn').textContent='100%';window.scrollTo(0,0);}
-if(sent)fin();else draw();
+if(sent)fin();else{if(PREV)save();draw();}
 </script>
 </body>
 </html>
