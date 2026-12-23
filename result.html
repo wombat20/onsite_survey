@@ -50,7 +50,7 @@ input:focus{border-color:var(--pri);}
 const $=q=>document.querySelector(q);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const LOGO='<svg role="img" aria-label="ONSITE" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 177 120"><g transform="translate(0 -20)"><circle cx="60" cy="80" r="40" fill="none" stroke="#2466E0" stroke-width="34"/><path d="M88.3 51.7 L143.9 107.3 Q156.6 120 156.6 102 L156.6 40" fill="none" stroke="#2466E0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
-let TOK='',ROWS=[],AT=null,TIMER=0;
+let TOK='',ROWS=[],AT=null,TIMER=0,EDITS=0;
 try{TOK=sessionStorage.getItem('onsite:survey:tok')||'';}catch(e){}
 function pgLogin(msg){clearInterval(TIMER);
   $('#app').innerHTML=`<div class="login"><div class="top">${LOGO}</div><h1 style="margin-top:20px">설문 결과</h1><p>허용된 온사이트 계정으로 로그인해 주세요.</p>
@@ -73,7 +73,9 @@ async function load(quiet){
   try{const r=await fetch(SB_URL+'/rest/v1/survey_responses?select=id,answers,created_at&survey=eq.'+encodeURIComponent(SURVEY)+'&order=id.asc',{headers:{apikey:SB_KEY,Authorization:'Bearer '+TOK}});
     if(r.status===401){TOK='';return pgLogin('로그인이 만료되었습니다. 다시 로그인해 주세요.');}
     if(!r.ok)throw new Error('HTTP '+r.status);
-    ROWS=await r.json();AT=new Date();draw();
+    /* 같은 사람이 고쳐서 다시 낸 응답은 마지막 것만 남겨요 (응답에 든 임의 번호 _rid 기준) */
+    const all=await r.json();const last={};all.forEach(x=>{const k=x.answers&&x.answers._rid;if(k)last[k]=x.id;});
+    ROWS=all.filter(x=>{const k=x.answers&&x.answers._rid;return !k||last[k]===x.id;});EDITS=all.length-ROWS.length;AT=new Date();draw();
     clearInterval(TIMER);TIMER=setInterval(()=>load(true),30000);   // 30초마다 새 응답을 확인해요
   }catch(e){if(!quiet)pgLogin('응답을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');}
 }
@@ -93,7 +95,7 @@ function draw(){
     return `<div class="q"><div class="q-t">${no}. ${esc(q.q)}<small>응답 ${ans(q.id)}명${q.t==='many'?' · 여러 개 선택':''}</small></div>${bars(q.id,q.o)}</div>`;};
   const want=cnt('q28','반드시 쓰고 싶다')+cnt('q28','쓰고 싶다');const easy=cnt('q5','설명 없이 바로 썼다');
   $('#app').innerHTML=`<div class="top">${LOGO}<h1>설문 결과</h1><span class="sp"></span><button class="btn" id="re">새로고침</button><button class="btn" id="csv"${N?'':' disabled'}>엑셀(CSV) 내려받기</button><button class="btn" id="out">로그아웃</button></div>
-    <div class="meta">운영관리자 화면 사용 설문 · ${stamp(AT)} 기준 · 30초마다 자동으로 새 응답을 확인합니다</div>
+    <div class="meta">운영관리자 화면 사용 설문 · ${stamp(AT)} 기준 · 30초마다 자동으로 새 응답을 확인합니다${EDITS?` · 수정 제출 ${EDITS}건은 최신 응답으로 대체`:''}</div>
     <div class="kpis"><div class="kpi"><div class="lb">응답</div><div class="vl">${N}<small>명</small></div></div><div class="kpi"><div class="lb">다음에도 쓰고 싶다</div><div class="vl">${pct(want,ans('q28'))}<small>% · ${want}명</small></div></div><div class="kpi"><div class="lb">설명 없이 바로 썼다</div><div class="vl">${pct(easy,ans('q5'))}<small>% · ${easy}명</small></div></div></div>
     ${N?SECS.map(s=>`<section class="sec"><div class="sec-t">${s.k}</div><div class="sec-h">${esc(s.h)}</div>${s.qs.map(qh).join('')}</section>`).join(''):'<div class="none" style="margin-top:40px;text-align:center">아직 제출된 응답이 없습니다</div>'}`;
   $('#re').addEventListener('click',()=>load());$('#out').addEventListener('click',logout);$('#csv').addEventListener('click',csv);

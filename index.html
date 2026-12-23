@@ -67,6 +67,7 @@ textarea::placeholder{color:var(--tx3);}
 .foot{margin-top:14px;font-size:12.5px;color:var(--tx3);text-align:center;}
 .done{max-width:560px;margin:0 auto;padding:96px 20px;text-align:center;}
 .done .ck{width:56px;height:56px;border-radius:50%;background:var(--pri-weak);color:var(--pri);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+.btn-g{margin-top:28px;height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--line2);font-size:14.5px;font-weight:600;color:var(--tx2);background:#fff;}
 .done h1{font-size:22px;} .done p{margin-top:10px;color:var(--tx2);font-size:14.5px;}
 [hidden]{display:none!important;}
 </style>
@@ -80,12 +81,16 @@ textarea::placeholder{color:var(--tx3);}
 <div class="done" id="done" hidden>
   <div class="ck"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <h1>응답이 제출되었습니다</h1><p>소중한 의견 감사합니다.<br>다음 면접 운영을 더 편하게 만드는 데 쓰겠습니다.</p>
+  <button class="btn-g" id="edit" type="button">응답 수정하기</button>
 </div>
 <script src="q.js"></script>
 <script>
 const DRAFT='onsite:survey:'+SURVEY;
-let A={},sent=false;
-try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d&&typeof d==='object'){if(d.__sent)sent=true;else A=d;}}catch(e){}
+/* 제출한 뒤에도 같은 기기에서 고칠 수 있어요: 기기마다 임의의 번호(RID)를 하나 만들어 응답에 같이 보내고,
+   다시 제출하면 같은 번호로 한 번 더 보내요 → 결과 화면은 번호마다 가장 마지막 것만 세요 (이름·기기 정보는 없어요) */
+let A={},sent=false,RID='';
+try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d&&typeof d==='object'){if(d.__sent){sent=true;A=d.A||{};RID=d.rid||'';}else{RID=d.__rid||'';A=d;delete A.__rid;}}}catch(e){}
+if(!RID)RID=(window.crypto&&crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2)).replace(/[^A-Za-z0-9-]/g,'').slice(0,40);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=q=>document.querySelector(q);
 const secOn=s=>!s.show||s.show(A);const qOn=q=>!q.show||q.show(A);
@@ -104,11 +109,11 @@ function draw(){
     <p class="lead">이번 면접 운영에서 온사이트를 사용해 주셔서 감사합니다. 실제로 겪은 일을 기준으로 답해 주세요.</p>
     <div class="note">약 5분 · 이름을 받지 않는 익명 설문입니다 · 작성 중인 내용은 이 기기에 임시 저장됩니다</div>
     ${SECS.map(s=>secOn(s)?`<section class="sec"><div class="sec-t">${s.k}</div><div class="sec-h">${esc(s.h)}</div>${s.d?`<div class="sec-d">${esc(s.d)}</div>`:''}${s.qs.map(qh).join('')}</section>`:'').join('')}
-    <div id="err"></div><button class="btn" id="send" type="button">제출하기</button><div class="foot">제출한 뒤에는 수정할 수 없습니다</div>`;
+    <div id="err"></div><button class="btn" id="send" type="button">${EDIT?'수정한 내용으로 다시 제출':'제출하기'}</button><div class="foot">제출한 뒤에도 이 기기에서 다시 수정할 수 있습니다</div>`;
   prog();
 }
 function prog(){const L=need();const d=L.filter(has).length;const p=L.length?Math.round(d/L.length*100):0;$('#pb').style.width=p+'%';$('#pn').textContent=p+'%';}
-function save(){try{localStorage.setItem(DRAFT,JSON.stringify(A));}catch(e){}}
+function save(){try{localStorage.setItem(DRAFT,JSON.stringify(Object.assign({},A,{__rid:RID})));}catch(e){}}
 /* 화면을 통째로 다시 그리지 않고 누른 문항만 바꿔요 (스크롤·입력 중인 글이 그대로 있게) · 조건에 따라 나타나는 문항이 달라질 때만 다시 그려요 */
 const shape=()=>SECS.map(s=>secOn(s)?s.qs.map(q=>qOn(q)?1:0).join(''):'-').join('|');
 document.addEventListener('click',e=>{
@@ -132,18 +137,20 @@ async function send(){
     const f=document.getElementById('w-'+miss[0]);f.scrollIntoView({block:'center',behavior:'smooth'});f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');
     if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}
     $('#err').innerHTML=`<div class="err">아직 답하지 않은 문항이 ${miss.length}개 있습니다.</div>`;return;}
-  $('#err').innerHTML='';btn.disabled=true;btn.textContent='제출 중…';
+  const lbl=btn.textContent;$('#err').innerHTML='';btn.disabled=true;btn.textContent='제출 중…';
   /* 보이지 않는(조건에 안 맞는) 문항의 답은 빼고 보내요 */
   const ok=new Set();SECS.forEach(s=>{if(!secOn(s))return;s.qs.forEach(q=>{if(!qOn(q))return;if(q.t==='scale')q.rows.forEach(r=>ok.add(r[0]));else ok.add(q.id);});});
   const ans={};Object.keys(A).forEach(k=>{if(ok.has(k)&&has(k))ans[k]=typeof A[k]==='string'?A[k].trim().slice(0,1000):A[k];});
   try{
-    const r=await fetch(SB_URL+'/rest/v1/survey_responses',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({survey:SURVEY,answers:ans})});
+    const r=await fetch(SB_URL+'/rest/v1/survey_responses',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({survey:SURVEY,answers:Object.assign({},ans,{_rid:RID})})});
     if(!r.ok)throw new Error('HTTP '+r.status);
-    try{localStorage.setItem(DRAFT,JSON.stringify({__sent:1}));}catch(e){}
-    fin();
-  }catch(e){btn.disabled=false;btn.textContent='제출하기';$('#err').innerHTML='<div class="err">제출에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요. 작성한 내용은 그대로 남아 있습니다.</div>';}
+    try{localStorage.setItem(DRAFT,JSON.stringify({__sent:1,rid:RID,A:A}));}catch(e){}
+    EDIT=false;fin();
+  }catch(e){btn.disabled=false;btn.textContent=lbl;$('#err').innerHTML='<div class="err">제출에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요. 작성한 내용은 그대로 남아 있습니다.</div>';}
 }
+let EDIT=false;
 function fin(){$('#form').hidden=true;$('#done').hidden=false;$('#pb').style.width='100%';$('#pn').textContent='100%';window.scrollTo(0,0);}
+document.addEventListener('click',e=>{if(!e.target.closest('#edit'))return;EDIT=true;$('#done').hidden=true;$('#form').hidden=false;draw();window.scrollTo(0,0);});
 if(sent)fin();else draw();
 </script>
 </body>
