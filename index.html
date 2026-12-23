@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>ONSITE — 운영관리자 화면 사용 설문</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22512%22%20height%3D%22512%22%20viewBox%3D%220%200%20512%20512%22%3E%3Crect%20width%3D%22512%22%20height%3D%22512%22%20rx%3D%22139%22%20fill%3D%22%232466E0%22%2F%3E%3C%2Fsvg%3E">
+<!-- 글꼴은 화면을 막지 않게 늦게 불러와요 (못 받아도 시스템 글꼴로 보여요) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
+<style>
+/* ONSITE 운영관리자 화면과 같은 색·모양 (흰 바탕 · 회색 · 파랑) */
+:root{
+  --pri:#1F6BFF;--pri-h:#1557E6;--pri-weak:#EBF2FF;--pri-line:#C7DAFF;
+  --tx:#191F28;--tx2:#4E5968;--tx3:#8B95A1;--line:#EEF0F3;--line2:#E2E5EA;
+  --bg-sub:#F7F8FA;--err:#F04452;--err-weak:#FFEEEF;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html{-webkit-text-size-adjust:100%;}
+body{font-family:'Wanted Sans Variable','Wanted Sans','Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-0.01em;color:var(--tx);line-height:1.5;background:#fff;}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;}
+.bar{position:sticky;top:0;z-index:5;background:#fff;padding:12px 20px 10px;border-bottom:1px solid var(--line);}
+.bar-in{max-width:560px;margin:0 auto;display:flex;align-items:center;gap:12px;}
+.bar svg{height:18px;width:auto;display:block;flex-shrink:0;}
+.pbar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden;}
+.pbar i{display:block;height:100%;width:0;background:var(--pri);border-radius:3px;transition:width .25s;}
+.bar b{font-size:12.5px;font-weight:600;color:var(--tx3);font-variant-numeric:tabular-nums;min-width:34px;text-align:right;}
+.wrap{max-width:560px;margin:0 auto;padding:28px 20px 80px;}
+h1{font-size:24px;font-weight:800;letter-spacing:-0.03em;line-height:1.35;}
+.lead{margin-top:10px;font-size:14.5px;color:var(--tx2);}
+.note{margin-top:16px;padding:12px 14px;border-radius:10px;background:var(--bg-sub);font-size:13px;color:var(--tx2);}
+.sec{margin-top:44px;}
+.sec-t{font-size:12.5px;font-weight:700;color:var(--pri);letter-spacing:0;}
+.sec-h{font-size:18px;font-weight:800;letter-spacing:-0.02em;margin-top:2px;}
+.sec-d{font-size:13px;color:var(--tx3);margin-top:4px;}
+.q{margin-top:26px;scroll-margin-top:72px;}
+.q-t{font-size:15.5px;font-weight:700;line-height:1.45;}
+.q-t small{font-weight:500;color:var(--tx3);font-size:12.5px;margin-left:4px;}
+.q-h{font-size:12.5px;color:var(--tx3);margin-top:2px;}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;}
+.chip{min-height:40px;padding:8px 15px;border-radius:20px;border:1px solid var(--line2);font-size:14px;font-weight:500;color:var(--tx2);background:#fff;text-align:left;line-height:1.35;}
+.chip.on{border-color:var(--pri);background:var(--pri-weak);color:var(--pri);font-weight:700;}
+.opts.col{flex-direction:column;} .opts.col .chip{border-radius:12px;width:100%;}
+textarea{width:100%;min-height:92px;margin-top:12px;border:1px solid var(--line2);border-radius:10px;padding:12px 14px;font:inherit;font-size:15px;line-height:1.5;color:var(--tx);outline:none;resize:vertical;background:#fff;}
+textarea:focus{border-color:var(--pri);}
+textarea::placeholder{color:var(--tx3);}
+/* 5단계 척도: 양 끝에만 말을 붙여요 */
+.mx{margin-top:10px;border-top:1px solid var(--line);}
+.mx-r{padding:14px 0;border-bottom:1px solid var(--line);scroll-margin-top:72px;}
+.mx-l{font-size:14.5px;font-weight:600;}
+.sc{display:flex;align-items:center;gap:6px;margin-top:10px;}
+.sc button{flex:1;height:38px;border-radius:8px;border:1px solid var(--line2);font-size:13.5px;font-weight:600;color:var(--tx3);background:#fff;font-variant-numeric:tabular-nums;}
+.sc button.on{border-color:var(--pri);background:var(--pri);color:#fff;}
+.sc button.na{flex:0 0 88px;padding:0;font-weight:500;font-size:12.5px;}
+.sc button.na.on{background:var(--tx2);border-color:var(--tx2);}
+.sc-e{display:flex;justify-content:space-between;font-size:11.5px;color:var(--tx3);margin-top:5px;}
+.sc-e.na{padding-right:94px;}
+.miss .q-t,.miss .mx-l{color:var(--err);}
+.miss .chip:not(.on),.miss .sc button:not(.on){border-color:#F7B5BB;}
+.shake{animation:shake .4s;}
+@keyframes shake{0%,100%{transform:translateX(0);}20%{transform:translateX(-6px);}40%{transform:translateX(6px);}60%{transform:translateX(-4px);}80%{transform:translateX(4px);}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none;}.pbar i{transition:none;}}
+.btn{margin-top:44px;height:52px;border-radius:12px;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;background:var(--pri);color:#fff;width:100%;}
+.btn:active{background:var(--pri-h);} .btn[disabled]{opacity:.55;cursor:default;}
+.err{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--err-weak);color:var(--err);font-size:13.5px;font-weight:600;}
+.foot{margin-top:14px;font-size:12.5px;color:var(--tx3);text-align:center;}
+.done{max-width:560px;margin:0 auto;padding:96px 20px;text-align:center;}
+.done .ck{width:56px;height:56px;border-radius:50%;background:var(--pri-weak);color:var(--pri);display:flex;align-items:center;justify-content:center;margin:0 auto 20px;}
+.done h1{font-size:22px;} .done p{margin-top:10px;color:var(--tx2);font-size:14.5px;}
+[hidden]{display:none!important;}
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <svg role="img" aria-label="ONSITE" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 177 120"><g transform="translate(0 -20)"><circle cx="60" cy="80" r="40" fill="none" stroke="#2466E0" stroke-width="34"/><path d="M88.3 51.7 L143.9 107.3 Q156.6 120 156.6 102 L156.6 40" fill="none" stroke="#2466E0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg>
+  <div class="pbar" aria-hidden="true"><i id="pb"></i></div><b id="pn">0%</b>
+</div></div>
+<div class="wrap" id="form"></div>
+<div class="done" id="done" hidden>
+  <div class="ck"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <h1>응답이 제출되었습니다</h1><p>소중한 의견 감사합니다.<br>다음 면접 운영을 더 편하게 만드는 데 쓰겠습니다.</p>
+</div>
+<script src="q.js"></script>
+<script>
+const DRAFT='onsite:survey:'+SURVEY;
+let A={},sent=false;
+try{const d=JSON.parse(localStorage.getItem(DRAFT)||'{}');if(d&&typeof d==='object'){if(d.__sent)sent=true;else A=d;}}catch(e){}
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=q=>document.querySelector(q);
+const secOn=s=>!s.show||s.show(A);const qOn=q=>!q.show||q.show(A);
+/* 꼭 답해야 하는 칸: 보이는 선택형 문항 전부 (주관식은 선택) */
+function need(){const L=[];SECS.forEach(s=>{if(!secOn(s))return;s.qs.forEach(q=>{if(!qOn(q))return;if(q.t==='scale')q.rows.forEach(r=>L.push(r[0]));else if(q.t!=='text')L.push(q.id);});});return L;}
+const has=id=>Array.isArray(A[id])?A[id].length>0:A[id]!=null&&A[id]!=='';
+function draw(){
+  let n=0;const num={};SECS.forEach(s=>s.qs.forEach(q=>{if(q.t==='scale')q.rows.forEach(r=>{num[r[0]]=++n;});else num[q.id]=++n;}));
+  const qh=q=>{if(!qOn(q))return '';
+    if(q.t==='scale')return `<div class="mx">${q.rows.map(([id,l])=>`<div class="mx-r" id="w-${id}"><div class="mx-l">${num[id]}. ${esc(l)}</div><div class="sc">${q.lab.map((t,i)=>`<button type="button" class="${A[id]===t?'on':''}" data-id="${id}" data-v="${esc(t)}" title="${esc(t)}" aria-label="${esc(t)}">${i+1}</button>`).join('')}${q.na?`<button type="button" class="na ${A[id]===q.na?'on':''}" data-id="${id}" data-v="${esc(q.na)}">${esc(q.na)}</button>`:''}</div><div class="sc-e${q.na?' na':''}"><span>${esc(q.ends[0])}</span><span>${esc(q.ends[1])}</span></div></div>`).join('')}</div>`;
+    const t=`<div class="q-t">${num[q.id]}. ${esc(q.q)}${q.t==='text'?'<small>선택</small>':''}</div>${q.hint?`<div class="q-h">${esc(q.hint)}</div>`:''}`;
+    if(q.t==='text')return `<div class="q" id="w-${q.id}">${t}<textarea data-id="${q.id}" maxlength="1000" placeholder="자유롭게 적어 주세요">${esc(A[q.id]||'')}</textarea></div>`;
+    const on=v=>q.t==='many'?(A[q.id]||[]).indexOf(v)>=0:A[q.id]===v;
+    return `<div class="q" id="w-${q.id}">${t}<div class="opts${q.col?' col':''}">${q.o.map(v=>`<button type="button" class="chip ${on(v)?'on':''}" data-id="${q.id}" data-v="${esc(v)}"${q.t==='many'?' data-many="1"':''} aria-pressed="${on(v)}">${esc(v)}</button>`).join('')}</div></div>`;};
+  $('#form').innerHTML=`<h1>운영관리자 화면 사용 설문</h1>
+    <p class="lead">이번 면접 운영에서 온사이트를 사용해 주셔서 감사합니다. 실제로 겪은 일을 기준으로 답해 주세요.</p>
+    <div class="note">약 5분 · 이름을 받지 않는 익명 설문입니다 · 작성 중인 내용은 이 기기에 임시 저장됩니다</div>
+    ${SECS.map(s=>secOn(s)?`<section class="sec"><div class="sec-t">${s.k}</div><div class="sec-h">${esc(s.h)}</div>${s.d?`<div class="sec-d">${esc(s.d)}</div>`:''}${s.qs.map(qh).join('')}</section>`:'').join('')}
+    <div id="err"></div><button class="btn" id="send" type="button">제출하기</button><div class="foot">제출한 뒤에는 수정할 수 없습니다</div>`;
+  prog();
+}
+function prog(){const L=need();const d=L.filter(has).length;const p=L.length?Math.round(d/L.length*100):0;$('#pb').style.width=p+'%';$('#pn').textContent=p+'%';}
+function save(){try{localStorage.setItem(DRAFT,JSON.stringify(A));}catch(e){}}
+/* 화면을 통째로 다시 그리지 않고 누른 문항만 바꿔요 (스크롤·입력 중인 글이 그대로 있게) · 조건에 따라 나타나는 문항이 달라질 때만 다시 그려요 */
+const shape=()=>SECS.map(s=>secOn(s)?s.qs.map(q=>qOn(q)?1:0).join(''):'-').join('|');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-id]');
+  if(b){const id=b.dataset.id,v=b.dataset.v;const before=shape();
+    if(b.dataset.many){let L=(A[id]||[]).slice();const q=SECS.flatMap(s=>s.qs).find(x=>x.id===id);const i=L.indexOf(v);
+      if(i>=0)L.splice(i,1);else{if(q.none&&v===q.none)L=[v];else{L=L.filter(x=>x!==q.none);L.push(v);}}A[id]=L;}
+    else A[id]=A[id]===v?null:v;
+    save();
+    if(shape()!==before){const y=window.scrollY;draw();window.scrollTo(0,y);}
+    else{const w=document.getElementById('w-'+id);w.classList.remove('miss');w.querySelectorAll('button[data-id]').forEach(x=>{const on=b.dataset.many?(A[id]||[]).indexOf(x.dataset.v)>=0:A[id]===x.dataset.v;x.classList.toggle('on',on);if(x.hasAttribute('aria-pressed'))x.setAttribute('aria-pressed',on);});prog();}
+    return;}
+  if(e.target.closest('#send'))send();
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.tagName==='TEXTAREA'&&t.dataset.id){A[t.dataset.id]=t.value;save();}});
+async function send(){
+  const btn=$('#send');if(btn.disabled)return;
+  const miss=need().filter(id=>!has(id));
+  document.querySelectorAll('.miss').forEach(x=>x.classList.remove('miss'));
+  if(miss.length){miss.forEach(id=>{const w=document.getElementById('w-'+id);if(w)w.classList.add('miss');});
+    const f=document.getElementById('w-'+miss[0]);f.scrollIntoView({block:'center',behavior:'smooth'});f.classList.remove('shake');void f.offsetWidth;f.classList.add('shake');
+    if(navigator.vibrate)try{navigator.vibrate(60);}catch(e){}
+    $('#err').innerHTML=`<div class="err">아직 답하지 않은 문항이 ${miss.length}개 있습니다.</div>`;return;}
+  $('#err').innerHTML='';btn.disabled=true;btn.textContent='제출 중…';
+  /* 보이지 않는(조건에 안 맞는) 문항의 답은 빼고 보내요 */
+  const ok=new Set();SECS.forEach(s=>{if(!secOn(s))return;s.qs.forEach(q=>{if(!qOn(q))return;if(q.t==='scale')q.rows.forEach(r=>ok.add(r[0]));else ok.add(q.id);});});
+  const ans={};Object.keys(A).forEach(k=>{if(ok.has(k)&&has(k))ans[k]=typeof A[k]==='string'?A[k].trim().slice(0,1000):A[k];});
+  try{
+    const r=await fetch(SB_URL+'/rest/v1/survey_responses',{method:'POST',headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify({survey:SURVEY,answers:ans})});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    try{localStorage.setItem(DRAFT,JSON.stringify({__sent:1}));}catch(e){}
+    fin();
+  }catch(e){btn.disabled=false;btn.textContent='제출하기';$('#err').innerHTML='<div class="err">제출에 실패했습니다. 인터넷 연결을 확인한 뒤 다시 눌러 주세요. 작성한 내용은 그대로 남아 있습니다.</div>';}
+}
+function fin(){$('#form').hidden=true;$('#done').hidden=false;$('#pb').style.width='100%';$('#pn').textContent='100%';window.scrollTo(0,0);}
+if(sent)fin();else draw();
+</script>
+</body>
+</html>

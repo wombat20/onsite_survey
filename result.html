@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>ONSITE — 설문 결과</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" media="print" onload="this.media='all'">
+<style>
+:root{--pri:#1F6BFF;--pri-h:#1557E6;--pri-weak:#EBF2FF;--tx:#191F28;--tx2:#4E5968;--tx3:#8B95A1;--line:#EEF0F3;--line2:#E2E5EA;--bg-sub:#F7F8FA;--err:#F04452;--err-weak:#FFEEEF;}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Wanted Sans Variable','Wanted Sans','Pretendard',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;letter-spacing:-0.01em;color:var(--tx);line-height:1.5;background:#fff;}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;}
+.wrap{max-width:760px;margin:0 auto;padding:28px 20px 80px;}
+.top{display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+.top svg{height:20px;width:auto;}
+h1{font-size:22px;font-weight:800;letter-spacing:-0.03em;}
+.sp{flex:1;}
+.btn{height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--line2);font-size:13.5px;font-weight:600;color:var(--tx2);background:#fff;}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff;height:48px;width:100%;font-size:15px;font-weight:700;border-radius:12px;margin-top:20px;}
+.btn[disabled]{opacity:.55;cursor:default;}
+.login{max-width:360px;margin:72px auto 0;}
+.login p{color:var(--tx2);font-size:14px;margin-top:8px;}
+label{display:block;font-size:13px;font-weight:600;color:var(--tx2);margin:18px 0 6px;}
+input{width:100%;height:46px;border:1px solid var(--line2);border-radius:10px;padding:0 14px;font:inherit;font-size:15px;outline:none;}
+input:focus{border-color:var(--pri);}
+.err{margin-top:12px;padding:12px 14px;border-radius:10px;background:var(--err-weak);color:var(--err);font-size:13.5px;font-weight:600;}
+.kpis{display:flex;gap:0;margin-top:28px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);}
+.kpi{flex:1;padding:16px 16px 16px 0;} .kpi+.kpi{padding-left:16px;border-left:1px solid var(--line);}
+.kpi .lb{font-size:12.5px;color:var(--tx3);font-weight:600;} .kpi .vl{font-size:26px;font-weight:800;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;} .kpi .vl small{font-size:13px;font-weight:600;color:var(--tx3);margin-left:3px;}
+.sec{margin-top:40px;} .sec-t{font-size:12.5px;font-weight:700;color:var(--pri);} .sec-h{font-size:17px;font-weight:800;letter-spacing:-0.02em;}
+.q{margin-top:22px;} .q-t{font-size:14.5px;font-weight:700;} .q-t small{font-weight:500;color:var(--tx3);font-size:12.5px;margin-left:6px;}
+.row{display:grid;grid-template-columns:minmax(120px,38%) 1fr 76px;gap:12px;align-items:center;padding:7px 0;font-size:13.5px;}
+.row .l{color:var(--tx2);overflow-wrap:anywhere;} .row .b{height:8px;background:var(--line);border-radius:4px;overflow:hidden;} .row .b i{display:block;height:100%;background:var(--pri);border-radius:4px;}
+.row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--tx2);white-space:nowrap;} .row .n b{color:var(--tx);}
+.avg{font-size:12.5px;color:var(--tx3);margin-top:2px;} .avg b{color:var(--pri);}
+.txt{margin-top:8px;border-top:1px solid var(--line);} .txt div{padding:10px 0;border-bottom:1px solid var(--line);font-size:13.5px;color:var(--tx2);white-space:pre-wrap;overflow-wrap:anywhere;}
+.none{font-size:13px;color:var(--tx3);margin-top:8px;}
+.meta{font-size:12.5px;color:var(--tx3);margin-top:6px;}
+[hidden]{display:none!important;}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<script src="q.js"></script>
+<script>
+/* 설문 결과 화면 · 허용된 계정으로 로그인해야만 응답을 읽을 수 있어요 (서버의 읽기 권한으로 막아요 · 이 화면을 열 수 있다고 응답이 보이는 게 아니에요)
+   로그인 정보는 이 탭을 닫으면 사라져요 */
+const $=q=>document.querySelector(q);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const LOGO='<svg role="img" aria-label="ONSITE" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 177 120"><g transform="translate(0 -20)"><circle cx="60" cy="80" r="40" fill="none" stroke="#2466E0" stroke-width="34"/><path d="M88.3 51.7 L143.9 107.3 Q156.6 120 156.6 102 L156.6 40" fill="none" stroke="#2466E0" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/></g></svg>';
+let TOK='',ROWS=[],AT=null,TIMER=0;
+try{TOK=sessionStorage.getItem('onsite:survey:tok')||'';}catch(e){}
+function pgLogin(msg){clearInterval(TIMER);
+  $('#app').innerHTML=`<div class="login"><div class="top">${LOGO}</div><h1 style="margin-top:20px">설문 결과</h1><p>허용된 온사이트 계정으로 로그인해 주세요.</p>
+    <label for="id">아이디(이메일)</label><input id="id" type="email" autocomplete="username" inputmode="email">
+    <label for="pw">비밀번호</label><input id="pw" type="password" autocomplete="current-password">
+    ${msg?`<div class="err">${esc(msg)}</div>`:''}<button class="btn pri" id="go" type="button">로그인</button></div>`;
+  $('#pw').addEventListener('keydown',e=>{if(e.key==='Enter')login();});$('#go').addEventListener('click',login);
+}
+async function login(){
+  const id=$('#id').value.trim().toLowerCase(),pw=$('#pw').value;if(!id||!pw)return pgLogin('아이디와 비밀번호를 입력해 주세요.');
+  $('#go').disabled=true;$('#go').textContent='확인 중…';
+  try{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:id,password:pw})});
+    const d=await r.json().catch(()=>({}));if(!r.ok||!d.access_token)return pgLogin('아이디 또는 비밀번호가 맞지 않습니다.');
+    TOK=d.access_token;try{sessionStorage.setItem('onsite:survey:tok',TOK);}catch(e){}
+    load();
+  }catch(e){pgLogin('서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');}
+}
+function logout(){TOK='';try{sessionStorage.removeItem('onsite:survey:tok');}catch(e){}pgLogin('');}
+async function load(quiet){
+  try{const r=await fetch(SB_URL+'/rest/v1/survey_responses?select=id,answers,created_at&survey=eq.'+encodeURIComponent(SURVEY)+'&order=id.asc',{headers:{apikey:SB_KEY,Authorization:'Bearer '+TOK}});
+    if(r.status===401){TOK='';return pgLogin('로그인이 만료되었습니다. 다시 로그인해 주세요.');}
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    ROWS=await r.json();AT=new Date();draw();
+    clearInterval(TIMER);TIMER=setInterval(()=>load(true),30000);   // 30초마다 새 응답을 확인해요
+  }catch(e){if(!quiet)pgLogin('응답을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.');}
+}
+const pct=(n,t)=>t?Math.round(n/t*100):0;const p2=n=>String(n).padStart(2,'0');
+const stamp=t=>`${t.getFullYear()}.${p2(t.getMonth()+1)}.${p2(t.getDate())} ${p2(t.getHours())}:${p2(t.getMinutes())}`;
+function draw(){
+  const N=ROWS.length;const A=ROWS.map(r=>r.answers||{});
+  const cnt=(id,v)=>A.filter(a=>Array.isArray(a[id])?a[id].indexOf(v)>=0:a[id]===v).length;
+  const ans=id=>A.filter(a=>Array.isArray(a[id])?a[id].length:a[id]!=null&&a[id]!=='').length;
+  const bars=(id,opts)=>{const t=ans(id);return opts.map(v=>{const n=cnt(id,v);return `<div class="row"><span class="l">${esc(v)}</span><span class="b"><i style="width:${pct(n,t)}%"></i></span><span class="n"><b>${n}</b>명 · ${pct(n,t)}%</span></div>`;}).join('')+(t?'':'<div class="none">아직 응답이 없습니다</div>');};
+  let no=0;
+  const qh=q=>{
+    if(q.t==='scale')return q.rows.map(([id,l])=>{no++;const vals=A.map(a=>q.lab.indexOf(a[id])).filter(i=>i>=0);const avg=vals.length?(vals.reduce((s,i)=>s+i+1,0)/vals.length).toFixed(1):'—';const top=vals.filter(i=>i>=3).length;
+      return `<div class="q"><div class="q-t">${no}. ${esc(l)}<small>응답 ${vals.length}명${q.na?` · ${esc(q.na)} ${cnt(id,q.na)}명`:''}</small></div><div class="avg">평균 <b>${avg}</b> / 5 · "${esc(q.lab[3])}" 이상 <b>${pct(top,vals.length)}%</b></div>${q.lab.slice().reverse().map(v=>{const n=cnt(id,v);return `<div class="row"><span class="l">${esc(v)}</span><span class="b"><i style="width:${pct(n,vals.length)}%"></i></span><span class="n"><b>${n}</b>명 · ${pct(n,vals.length)}%</span></div>`;}).join('')}</div>`;}).join('');
+    no++;
+    if(q.t==='text'){const L=A.map(a=>a[q.id]).filter(v=>v&&String(v).trim());return `<div class="q"><div class="q-t">${no}. ${esc(q.q)}<small>${L.length}건</small></div>${L.length?`<div class="txt">${L.map(v=>`<div>${esc(v)}</div>`).join('')}</div>`:'<div class="none">작성된 내용이 없습니다</div>'}</div>`;}
+    return `<div class="q"><div class="q-t">${no}. ${esc(q.q)}<small>응답 ${ans(q.id)}명${q.t==='many'?' · 여러 개 선택':''}</small></div>${bars(q.id,q.o)}</div>`;};
+  const want=cnt('q28','반드시 쓰고 싶다')+cnt('q28','쓰고 싶다');const easy=cnt('q5','설명 없이 바로 썼다');
+  $('#app').innerHTML=`<div class="top">${LOGO}<h1>설문 결과</h1><span class="sp"></span><button class="btn" id="re">새로고침</button><button class="btn" id="csv"${N?'':' disabled'}>엑셀(CSV) 내려받기</button><button class="btn" id="out">로그아웃</button></div>
+    <div class="meta">운영관리자 화면 사용 설문 · ${stamp(AT)} 기준 · 30초마다 자동으로 새 응답을 확인합니다</div>
+    <div class="kpis"><div class="kpi"><div class="lb">응답</div><div class="vl">${N}<small>명</small></div></div><div class="kpi"><div class="lb">다음에도 쓰고 싶다</div><div class="vl">${pct(want,ans('q28'))}<small>% · ${want}명</small></div></div><div class="kpi"><div class="lb">설명 없이 바로 썼다</div><div class="vl">${pct(easy,ans('q5'))}<small>% · ${easy}명</small></div></div></div>
+    ${N?SECS.map(s=>`<section class="sec"><div class="sec-t">${s.k}</div><div class="sec-h">${esc(s.h)}</div>${s.qs.map(qh).join('')}</section>`).join(''):'<div class="none" style="margin-top:40px;text-align:center">아직 제출된 응답이 없습니다</div>'}`;
+  $('#re').addEventListener('click',()=>load());$('#out').addEventListener('click',logout);$('#csv').addEventListener('click',csv);
+}
+/* 한 줄에 한 명 · 엑셀에서 바로 열리는 CSV (한글이 깨지지 않게 BOM 을 붙여요) */
+function csv(){
+  const cols=[];SECS.forEach(s=>s.qs.forEach(q=>{if(q.t==='scale')q.rows.forEach(r=>cols.push([r[0],r[1]]));else cols.push([q.id,q.q]);}));
+  const cell=v=>{let t=Array.isArray(v)?v.join(' / '):(v==null?'':String(v));if(/^[=+\-@]/.test(t))t="'"+t;return '"'+t.replace(/"/g,'""')+'"';};
+  const lines=[['번호','제출 시각'].concat(cols.map((c,i)=>`${i+1}. ${c[1]}`)).map(cell).join(',')].concat(ROWS.map((r,i)=>[i+1,stamp(new Date(r.created_at))].concat(cols.map(c=>(r.answers||{})[c[0]])).map(cell).join(',')));
+  const u=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=u;a.download=`ONSITE_설문응답_${ROWS.length}건.csv`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000);
+}
+if(TOK)load();else pgLogin('');
+</script>
+</body>
+</html>
