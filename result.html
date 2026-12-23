@@ -97,7 +97,7 @@ function draw(){
   $('#app').innerHTML=`<div class="top">${LOGO}<h1>설문 결과</h1><span class="sp"></span><button class="btn" id="re">새로고침</button><button class="btn" id="csv"${N?'':' disabled'}>엑셀(CSV) 내려받기</button><button class="btn" id="out">로그아웃</button></div>
     <div class="meta">운영관리자 화면 사용 설문 · ${stamp(AT)} 기준 · 30초마다 자동으로 새 응답을 확인합니다${EDITS?` · 수정 제출 ${EDITS}건은 최신 응답으로 대체`:''}</div>
     <div class="kpis"><div class="kpi"><div class="lb">응답</div><div class="vl">${N}<small>명</small></div></div><div class="kpi"><div class="lb">다음에도 쓰고 싶다</div><div class="vl">${pct(want,ans('q28'))}<small>% · ${want}명</small></div></div><div class="kpi"><div class="lb">설명 없이 바로 썼다</div><div class="vl">${pct(easy,ans('q5'))}<small>% · ${easy}명</small></div></div></div>
-    ${N?SECS.map(s=>`<section class="sec"><div class="sec-t">${s.k}</div><div class="sec-h">${esc(s.h)}</div>${s.qs.map(qh).join('')}</section>`).join(''):'<div class="none" style="margin-top:40px;text-align:center">아직 제출된 응답이 없습니다</div>'}`;
+    ${N?SECS.map(s=>`<section class="sec"><div class="sec-h">${esc(s.h)}</div>${s.qs.map(qh).join('')}</section>`).join(''):'<div class="none" style="margin-top:40px;text-align:center">아직 제출된 응답이 없습니다</div>'}`;
   $('#re').addEventListener('click',()=>load());$('#out').addEventListener('click',logout);$('#csv').addEventListener('click',csv);
 }
 /* 한 줄에 한 명 · 엑셀에서 바로 열리는 CSV (한글이 깨지지 않게 BOM 을 붙여요) */
